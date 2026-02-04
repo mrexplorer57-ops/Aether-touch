@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Aether Particles (Touch Mode)</title>
+  <style>
+    * { margin:0; padding:0; overflow:hidden; touch-action:manipulation; }
+    body { background:#000; color:white; font-family:sans-serif; height:100vh; }
+    canvas { position:fixed; top:0; left:0; width:100%; height:100%; z-index:1; }
+    #ui {
+      position:absolute; top:20px; left:20px; z-index:3;
+      background:rgba(0,0,0,0.7); padding:16px; border-radius:12px;
+      max-width:90%; backdrop-filter:blur(4px);
+    }
+    #status { margin-bottom:12px; font-size:16px; }
+    #gesture { margin-bottom:16px; font-size:18px; font-weight:bold; }
+    #controls { display:flex; flex-wrap:wrap; gap:8px; }
+    button {
+      padding:12px 16px; font-size:14px;
+      background:#222; color:white; border:none; border-radius:8px; cursor:pointer;
+      flex:1; min-width:100px;
+    }
+    button:hover { background:#444; }
+  </style>
+</head>
+<body>
+  <canvas id="particleCanvas"></canvas>
+  <div id="ui">
+    <div id="status">Touch a gesture below 👇</div>
+    <div id="gesture">Gesture: —</div>
+    <div id="controls">
+      <button onclick="trigger('open')">🖐️ Open Hand</button>
+      <button onclick="trigger('fist')">✊ Fist</button>
+      <button onclick="trigger('vsign')">✌️ V-Sign</button>
+      <button onclick="trigger('pinch')">🤌 Pinch</button>
+      <button onclick="reset()">🔄 Reset</button>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('particleCanvas');
+    const ctx = canvas.getContext('2d');
+    const gestureEl = document.getElementById('gesture');
+    let particles = [];
+    let textMessage = '';
+    let lastTextTime = 0;
+
+    function resize() { canvas.width = innerWidth; canvas.height = innerHeight; }
+    addEventListener('resize', resize);    resize();
+
+    class Particle {
+      constructor(x,y,c) {
+        this.x=x; this.y=y; this.size=Math.random()*4+1;
+        this.speedX=(Math.random()-0.5)*3; this.speedY=(Math.random()-0.5)*3;
+        this.color=c; this.life=0; this.maxLife=Math.random()*60+40;
+      }
+      update() { this.x+=this.speedX; this.y+=this.speedY; this.life++; return this.life<=this.maxLife; }
+      draw() {
+        const a = 1 - this.life/this.maxLife;
+        ctx.fillStyle=this.color; ctx.globalAlpha=a;
+        ctx.beginPath(); ctx.arc(this.x,this.y,this.size,0,Math.PI*2); ctx.fill();
+        ctx.globalAlpha=1;
+      }
+    }
+
+    function spawn(n,x,y,c='#fff'){ for(let i=0;i<n;i++) particles.push(new Particle(x,y,c)); }
+
+    function draw(){
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      for(let i=particles.length-1;i>=0;i--){
+        if(!particles[i].update()) particles.splice(i,1);
+        else particles[i].draw();
+      }
+      if(textMessage && Date.now()-lastTextTime<3000){
+        ctx.font='bold 60px Arial'; ctx.textAlign='center'; ctx.textBaseline='middle';
+        ctx.shadowColor='rgba(255,255,255,0.8)'; ctx.shadowBlur=20; ctx.fillStyle='#fff';
+        ctx.fillText(textMessage, canvas.width/2, canvas.height/2);
+      }
+      requestAnimationFrame(draw);
+    }
+
+    function trigger(gesture){
+      gestureEl.textContent = `Gesture: ${gesture.charAt(0).toUpperCase()+gesture.slice(1)}`;
+      textMessage = '';
+      particles = [];
+
+      if(gesture==='open'){
+        textMessage = '';
+        spawn(300, canvas.width/2, canvas.height/2, `hsl(${Math.random()*360},70%,60%)`);
+      } else if(gesture==='fist'){
+        textMessage = 'SATURN RING';
+        lastTextTime = Date.now();
+        spawn(220, canvas.width/2, canvas.height/2, '#4FC3F7');
+      } else if(gesture==='vsign'){
+        textMessage = 'I LOVE YOU';
+        lastTextTime = Date.now();
+        spawn(190, canvas.width/2, canvas.height/2, '#FFD700');
+      } else if(gesture==='pinch'){        textMessage = 'KEEP IT 100';
+        lastTextTime = Date.now();
+        spawn(170, canvas.width/2, canvas.height/2, '#FF69B4');
+      }
+    }
+
+    function reset(){
+      particles = []; textMessage = ''; lastTextTime = 0;
+      gestureEl.textContent = 'Gesture: —';
+    }
+
+    draw();
+  </script>
+</body>
+</html>
